@@ -1,35 +1,40 @@
-# Atelier 3 — Notes sur la couche Repository
+# Note de synthèse — Couche Repository (Atelier 3)
 
-Package : `com.example.ex.Repository`. Les neuf interfaces étendent `JpaRepository<Entité, Long>`.
-Au démarrage, les logs doivent afficher : `Found 9 JPA repository interfaces`.
+## 1. Choix et justification des interfaces Repository
 
-## 1. Choix d'interface
+Toutes les interfaces étendent `JpaRepository<Entité, TypeId>` afin de bénéficier :
+- des opérations CRUD de base (`save`, `findById`, `findAll`, `deleteById`) ;
+- de méthodes qui retournent directement des `List` (via `ListCrudRepository`) au lieu de simples `Iterable` ;
+- du tri et de la pagination (`PagingAndSortingRepository`) ;
+- des méthodes propres à JPA : `flush()`, `saveAndFlush()`, `deleteAllInBatch()`.
+
+Le second paramètre générique correspond au type de l'identifiant `@Id` de l'entité.
 
 | Interface | Étend | Justification |
 |---|---|---|
-| IAgenceRepository | JpaRepository<Agence, Long> | CRUD complet, `findAll` renvoie une `List`, tri/pagination disponibles pour lister les agences. |
-| IEmployeRepository | JpaRepository<Employe, Long> | CRUD complet avec `List`, pagination utile pour les listes d'employés. |
-| IVehiculeRepository | JpaRepository<Vehicule, Long> | CRUD complet ; tri par tarif ou marque possible avec `Sort`. |
-| IEquipementRepository | JpaRepository<Equipement, Long> | CRUD complet ; `getReferenceById` utile pour associer un équipement à un véhicule sans le charger. |
-| IClientRepository | JpaRepository<Client, Long> | CRUD complet, liste et pagination des clients. |
-| IReservationRepository | JpaRepository<Reservation, Long> | CRUD complet ; tri par date de début avec `Sort.by("dateDebut")`. |
-| IContratRepository | JpaRepository<Contrat, Long> | CRUD complet, `findAll` renvoie une `List`, `saveAndFlush` disponible. Les suppressions passent par le contexte de persistance (cascade + orphanRemoval sur les paiements). |
-| IPaiementRepository | JpaRepository<Paiement, Long> | Sert surtout à **lire** les paiements ; la création/suppression passe par le Contrat (composition). |
-| IMaintenanceRepository | JpaRepository<Maintenance, Long> | CRUD complet ; tri par date possible. |
+| `IAgenceRepository` | `JpaRepository<Agence, Long>` | CRUD complet, listing direct en `List`, tri et pagination des agences. |
+| `IClientRepository` | `JpaRepository<Client, Long>` | CRUD complet, recherche par identifiant et gestion de la liste des clients. |
+| `IContratRepository` | `JpaRepository<Contrat, Long>` | CRUD complet sur les contrats, `saveAndFlush` et pagination disponibles. |
+| `IEmployeeRepository` | `JpaRepository<Employee, Long>` | CRUD complet sur les employés, collections manipulées en `List`. |
+| `IEquipementsRepository` | `JpaRepository<Equipements, Long>` | CRUD complet pour les équipements des véhicules. |
+| `IMaintenanceRepository` | `JpaRepository<Maintenance, Integer>` | CRUD complet sur l'historique des maintenances (identifiant de type `int`). |
+| `IPaimentRepository` | `JpaRepository<Paiment, Long>` | Lecture et gestion des paiements liés aux contrats. |
+| `IReservationRepository` | `JpaRepository<Reservation, Integer>` | CRUD complet sur les réservations (identifiant de type `int`), pagination. |
+| `IVehiculeRepository` | `JpaRepository<vehicule, Long>` | CRUD complet sur le parc automobile, tri et pagination. |
 
-À retenir :
-- `save` avec id `null` → `persist` (INSERT) ; avec id renseigné → `merge` (SELECT puis UPDATE).
-- `findById` renvoie un `Optional<T>` : jamais de `get()` sans vérification.
-- `deleteById` ne lève **aucune** exception si l'id n'existe pas (Spring Data 3).
-- `deleteAllInBatch` / `deleteAllByIdInBatch` contournent le contexte de persistance : pas de cascade ni d'orphanRemoval → à éviter sur `Contrat`.
-- `@Repository` est inutile sur une interface Spring Data : le proxy est généré au démarrage.
+---
 
-## 2. Anomalies SonarQube for IDE / corrections
+## 2. Anomalies SonarQube for IDE (SonarLint) et corrections
 
 | Anomalie | Règle / explication | Correction apportée |
 |---|---|---|
-| Lignes parasites dans `application.properties` (`10:10`, `Achweek ·`, `Modifié`) | Texte collé par erreur : Spring les lit comme des propriétés inconnues (configuration invalide / code mort). | Lignes supprimées ; ajout de `logging.level.org.hibernate.SQL=DEBUG` exigé en prérequis. |
-| Un seul repository présent (`IVehiculeRepository`) | Couche Repository incomplète : 8 entités sans accès aux données. | Création des 8 interfaces manquantes, toutes `JpaRepository<Entité, Long>`. |
-| `JpaRepository<Vehicule,Long>{` sans espaces | Convention de formatage (lisibilité). | Reformaté : `JpaRepository<Vehicule, Long> {`. |
-| Noms de packages en majuscule (`Domain`, `Repository`, `Services`, `WebController`) | `java:S120` — les noms de packages doivent respecter `^[a-z_]+(\.[a-z_][a-z0-9_]*)*$`. | À corriger dans IntelliJ : clic droit sur le package → *Refactor > Rename* (`domain`, `repository`, `service`, `web.controller`). Non fait automatiquement pour ne pas casser les imports et l'historique Git. |
-| `CategorieVehicule` / `StatutVehicule` : `;` inutile après la dernière constante | Point-virgule superflu (instruction vide), signalé comme code inutile. | Retiré : `CITADINE, BERLINE, SUV, UTILITAIRE` et `DISPONIBLE, LOUE, MAINTENANCE`. |
+| Imports inutilisés (`java:S1128`) | Des imports superflus alourdissent le code et masquent les vraies dépendances. | Suppression des imports inutilisés dans les repositories et les services. |
+| Injection par champ déconseillée (`java:S6813`) | `@Autowired` sur un attribut empêche l'immutabilité et complique les tests unitaires. | Injection par constructeur avec Lombok `@RequiredArgsConstructor` et des champs `private final` dans les 9 services. |
+| `@Data` sur une entité JPA (`java:S6856`) | `@Data` génère `equals`, `hashCode` et `toString`, qui peuvent déclencher des chargements LAZY involontaires ou des boucles infinies (`StackOverflowError`). | Annotations ciblées `@Getter`, `@Setter`, `@NoArgsConstructor`, `@AllArgsConstructor`, `@Builder`, `@ToString` avec `@ToString.Exclude` sur les associations. |
+
+---
+
+## 3. Remarques sur l'exécution
+
+- Au démarrage, Spring Data JPA détecte les 9 interfaces : `Found 9 JPA repository interfaces`.
+- Les couches Service et Controller couvrent les 9 entités, ce qui permet de tester tout le CRUD en REST (Swagger UI / Postman).
