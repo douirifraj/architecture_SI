@@ -15,4 +15,5 @@ SELECT res
  where res.dateDebut between :d and current_date
 """)
     List<Reservation> afficherReservationParDate (@Param("d")LocalDate date);
+
 }

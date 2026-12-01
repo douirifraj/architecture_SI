@@ -50,4 +50,10 @@ public class vehicule {
     @ToString.Exclude
     @Builder.Default
     private List<Maintenance> maintenances = new ArrayList<>();
+
+    @OneToMany(mappedBy = "vehicule", fetch = FetchType.LAZY)
+    @JsonIgnore
+    @ToString.Exclude
+    @Builder.Default
+    private List<Reservation> reservations = new ArrayList<>();
 }
