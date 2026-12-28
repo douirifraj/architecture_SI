@@ -45,7 +45,7 @@ public interface IVehiculeServices {
     List<VehiculeResumeDTO> findByAgence(Long agenceId);                                          // K9
     List<VehiculeResumeDTO> findSansAgence();                                                     // K10
 
-    // ===== Etape 7 : jointures =====
+
     List<VehiculeResumeDTO> findByVilleAgence(String ville);                // J1
     List<VehiculeResumeDTO> findByEquipement(String libelle);               // J2
     List<VehiculeResumeDTO> findAvecAuMoinsNEquipements(long n);            // J3
@@ -53,5 +53,6 @@ public interface IVehiculeServices {
     List<VehiculeResumeDTO> findJamaisReserves();                           // J5
     List<VehiculeResumeDTO> findEnMaintenanceLe(LocalDate date);            // J6
     VehiculeResponseDTO findByIdAvecEquipements(Long id);                   // J7
-    List<NbVehiculesAgenceDTO> compterParAgence();                          // J8
+    List<NbVehiculesAgenceDTO> compterParAgence();
+    void Alert ();
 }

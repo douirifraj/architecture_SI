@@ -2,6 +2,8 @@ package tn.esprit.fraj.Service.Impls;
 
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.esprit.fraj.Repository.IAgenceRepository;
@@ -24,7 +26,7 @@ import tn.esprit.fraj.domaine.vehicule;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
-
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class VehiculeServiceImpl implements IVehiculeServices {
@@ -34,7 +36,7 @@ public class VehiculeServiceImpl implements IVehiculeServices {
     private final IEquipementsRepository iEquipementsRepository;
     private final VehiculeMapper vehiculeMapper;
 
-    // ===================== Etape 4 : DTO =====================
+
 
     @Override
     @Transactional(readOnly = true)
@@ -257,5 +259,10 @@ public class VehiculeServiceImpl implements IVehiculeServices {
     @Transactional(readOnly = true)
     public List<NbVehiculesAgenceDTO> compterParAgence() {
         return iVehiculeRepository.compterParAgence();
+    }
+    @Scheduled(cron= "0 30 8 * 8 MON" )
+    @Override
+    public void Alert (){
+        log.info("alert");
     }
 }
